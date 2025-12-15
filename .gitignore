@@ -1,0 +1,16 @@
+# Python System Files
+__pycache__/
+*.py[cod]
+
+# Virtual Environment (Huge folder, never upload this)
+venv/
+.env
+
+# Database Files (Local state)
+*.db
+chat_history.db
+chroma_db_v2/
+chroma_db_local/
+
+# OS Files
+.DS_Store

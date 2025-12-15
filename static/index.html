@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manthak</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --sidebar-bg: #0f172a; /* Slate 900 */
+            --sidebar-hover: #1e293b; /* Slate 800 */
+            --sidebar-text: #94a3b8;
+            --sidebar-text-active: #ffffff;
+            
+            --main-bg: #ffffff;
+            --chat-bg: #f8fafc; /* Slate 50 */
+            
+            --primary: #3b82f6; /* Blue 500 */
+            --primary-glow: rgba(59, 130, 246, 0.15);
+            
+            --user-bubble: #eff6ff;
+            --ai-bubble: #ffffff;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        body { font-family: 'Inter', sans-serif; height: 100vh; display: flex; background: var(--main-bg); overflow: hidden; }
+
+        /* --- SIDEBAR (Left Panel) --- */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            border-right: 1px solid #1e293b;
+            transition: width 0.3s ease;
+        }
+
+        .brand {
+            font-size: 1rem;
+            font-weight: 600;
+            color: white;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            letter-spacing: -0.5px;
+        }
+        .brand i { color: var(--primary); }
+
+        .new-chat-btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px var(--primary-glow);
+            margin-bottom: 24px;
+        }
+        .new-chat-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px var(--primary-glow); background: #2563eb; }
+
+        .section-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #475569;
+        }
+
+        .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding-right: 5px; }
+        
+        .chat-list::-webkit-scrollbar { width: 4px; }
+        .chat-list::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+        .chat-item {
+            padding: 10px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .chat-item:hover { background: var(--sidebar-hover); color: white; }
+        .chat-item.active { background: var(--sidebar-hover); color: white; border-left: 3px solid var(--primary); }
+        
+        .chat-title { 
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;
+        }
+        .chat-input-edit {
+            background: #020617; border: 1px solid var(--primary); color: white; padding: 2px 6px; border-radius: 4px; width: 100%; font-size: 0.85rem;
+        }
+
+        .actions { display: none; gap: 8px; align-items: center; }
+        .chat-item:hover .actions { display: flex; }
+        .icon-btn { font-size: 0.8rem; opacity: 0.6; transition: 0.2s; }
+        .icon-btn:hover { opacity: 1; color: white; }
+        .pin-active { color: var(--primary) !important; opacity: 1; display: block !important; }
+
+        .main { flex: 1; display: flex; flex-direction: column; background: var(--chat-bg); position: relative; }
+        
+        .top-bar {
+            padding: 0 32px;
+            height: 70px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            position: sticky; top: 0; z-index: 10;
+        }
+        
+        .chat-header-title { font-weight: 600; font-size: 1.1rem; color: #1e293b; }
+        .status-badge { font-size: 0.75rem; background: #dcfce7; color: #166534; padding: 4px 8px; border-radius: 20px; margin-left: 10px; font-weight: 500; }
+
+        .upload-btn {
+            border: 1px solid var(--border);
+            background: white;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #475569;
+            transition: 0.2s;
+        }
+        .upload-btn:hover { border-color: var(--primary); color: var(--primary); background: #f8fafc; }
+
+        .chat-area { 
+            flex: 1; overflow-y: auto; padding: 40px; 
+            display: flex; flex-direction: column; gap: 24px; 
+            scroll-behavior: smooth;
+        }
+        
+        .message { 
+            display: flex; gap: 16px; max-width: 800px; margin: 0 auto; width: 100%;
+            animation: fadeIn 0.3s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .avatar {
+            width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center; font-size: 0.9rem;
+        }
+        .user-avatar { background: #3b82f6; color: white; }
+        .ai-avatar { background: #10b981; color: white; }
+
+        .bubble {
+            background: white; padding: 16px 24px; border-radius: 12px;
+            font-size: 0.95rem; line-height: 1.6; color: #334155;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02); border: 1px solid var(--border);
+            flex: 1;
+        }
+        .message.user .bubble { background: var(--user-bubble); border-color: #dbeafe; }
+        .message.system .bubble { background: #f1f5f9; color: #64748b; font-size: 0.85rem; text-align: center; border: none; }
+
+        /* Input Area */
+        .input-wrapper {
+            max-width: 800px; margin: 0 auto; width: 100%; position: relative;
+        }
+        .input-container {
+            padding: 24px 32px;
+            background: rgba(255,255,255,0.9);
+            border-top: 1px solid var(--border);
+        }
+        .input-box {
+            width: 100%; padding: 16px 20px; padding-right: 50px;
+            border: 1px solid var(--border); border-radius: 12px;
+            font-size: 1rem; font-family: inherit;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+            transition: 0.2s;
+        }
+        .input-box:focus { border-color: var(--primary); box-shadow: 0 4px 16px rgba(59, 130, 246, 0.1); }
+
+        .send-btn {
+            position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+            background: none; border: none; color: var(--primary); cursor: pointer;
+            font-size: 1.2rem; padding: 8px;
+        }
+        .send-btn:hover { color: #1d4ed8; }
+
+        .empty-state { text-align: center; margin-top: 10vh; color: #94a3b8; }
+        .empty-icon { font-size: 3rem; margin-bottom: 20px; opacity: 0.5; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="brand">
+            <i class="fas fa-atom"></i> Research Station
+        </div>
+
+        <button class="new-chat-btn" onclick="createNewChat()">
+            <i class="fas fa-plus"></i> New Research
+        </button>
+
+        <div class="section-label">Your Investigations</div>
+        <div class="chat-list" id="chatList">
+            </div>
+    </aside>
+
+    <main class="main">
+        <div class="top-bar">
+            <div style="display:flex; align-items:center;">
+                <span class="chat-header-title" id="chatTitle">Select a Session</span>
+                <span id="statusBadge" class="status-badge" style="display:none;">Active</span>
+            </div>
+            
+            <div>
+                <input type="file" id="fileInput" multiple accept=".pdf" style="display: none;" onchange="uploadFiles()">
+                <label for="fileInput" class="upload-btn">
+                    <i class="fas fa-file-upload"></i> Upload PDF
+                </label>
+            </div>
+        </div>
+
+        <div class="chat-area" id="chatArea">
+            <div class="empty-state">
+                <div class="empty-icon"><i class="fas fa-microscope"></i></div>
+                <h2>Ready to Research</h2>
+                <p>Create a new session or select one to begin.</p>
+            </div>
+        </div>
+
+        <div class="input-container">
+            <div class="input-wrapper">
+                <input type="text" class="input-box" id="userInput" placeholder="Ask a research question..." onkeypress="handleEnter(event)">
+                <button class="send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let currentSessionId = null;
+        const API = ""; 
+
+        window.onload = async () => {
+            await loadChats();
+        };
+
+        async function loadChats() {
+            try {
+                const res = await fetch(`${API}/chats`);
+                if(!res.ok) throw new Error("Failed to connect");
+                const chats = await res.json();
+                
+                const list = document.getElementById('chatList');
+                list.innerHTML = "";
+                
+                chats.forEach(chat => {
+                    const item = document.createElement('div');
+                    item.className = `chat-item ${chat.id === currentSessionId ? 'active' : ''}`;
+                    
+                    const pinClass = chat.is_pinned ? 'pin-active' : '';
+                    
+                    item.innerHTML = `
+                        <div style="display:flex; align-items:center; gap:10px; flex:1; overflow:hidden;" onclick="loadSession('${chat.id}', '${chat.title}')">
+                            <i class="fas fa-message" style="font-size:0.8rem; opacity:0.7;"></i>
+                            <span class="chat-title" id="title-${chat.id}">${chat.title}</span>
+                        </div>
+                        <div class="actions">
+                            <i class="fas fa-pen icon-btn" onclick="renameChatUI('${chat.id}', '${chat.title}')" title="Rename"></i>
+                            <i class="fas fa-thumbtack icon-btn ${pinClass}" onclick="togglePin('${chat.id}')" title="Pin"></i>
+                            <i class="fas fa-trash icon-btn" onclick="deleteChat('${chat.id}')" title="Delete"></i>
+                        </div>
+                    `;
+                    list.appendChild(item);
+                });
+
+                if (chats.length === 0) await createNewChat();
+                else if (!currentSessionId) loadSession(chats[0].id, chats[0].title);
+                
+            } catch (e) {
+                console.error("Connection Error", e);
+            }
+        }
+
+        async function createNewChat() {
+            const res = await fetch(`${API}/chat/new`, { method: 'POST' });
+            const data = await res.json();
+            await loadSession(data.id, data.title); 
+            await loadChats();
+        }
+
+        async function loadSession(id, title) {
+            currentSessionId = id;
+            document.getElementById('chatTitle').innerText = title;
+            document.getElementById('statusBadge').style.display = 'inline';
+            
+            document.querySelectorAll('.chat-item').forEach(el => el.classList.remove('active'));
+            loadChats(); 
+
+            const res = await fetch(`${API}/chat/${id}/history`);
+            const history = await res.json();
+            
+            const chatArea = document.getElementById('chatArea');
+            chatArea.innerHTML = "";
+            
+            if (history.length === 0) {
+                chatArea.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon"><i class="fas fa-file-pdf"></i></div>
+                        <h3>${title}</h3>
+                        <p>This workspace is empty. Upload a PDF to start.</p>
+                    </div>`;
+            } else {
+                history.forEach(msg => addMessageToUI(msg.sender, msg.content));
+            }
+        }
+
+        async function togglePin(id) {
+            await fetch(`${API}/chat/${id}/pin`, { method: 'PUT' });
+            loadChats();
+        }
+
+        async function deleteChat(id) {
+            if(!confirm("Irreversible action: Delete this research history?")) return;
+            await fetch(`${API}/chat/${id}`, { method: 'DELETE' });
+            if(id === currentSessionId) {
+                currentSessionId = null;
+                document.getElementById('chatArea').innerHTML = "";
+            }
+            loadChats();
+        }
+
+        function renameChatUI(id, oldTitle) {
+            const span = document.getElementById(`title-${id}`);
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = oldTitle;
+            input.className = 'chat-input-edit';
+            
+            span.replaceWith(input);
+            input.focus();
+
+            const save = async () => {
+                const newTitle = input.value.trim();
+                if(newTitle && newTitle !== oldTitle) {
+                    await fetch(`${API}/chat/${id}/rename`, {
+                        method: 'PUT',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({new_title: newTitle})
+                    });
+                }
+                loadChats(); 
+            };
+
+            input.addEventListener('keypress', (e) => { if(e.key === 'Enter') save(); });
+            input.addEventListener('blur', save);
+        }
+
+        async function sendMessage() {
+            if (!currentSessionId) return;
+            const input = document.getElementById('userInput');
+            const text = input.value.trim();
+            if (!text) return;
+            
+            input.value = "";
+            addMessageToUI("user", text);
+            
+            const loadingId = "loading-" + Date.now();
+            showLoading(loadingId);
+
+            try {
+                const res = await fetch(`${API}/ask?query=${encodeURIComponent(text)}&session_id=${currentSessionId}`);
+                const data = await res.json();
+                document.getElementById(loadingId).remove();
+                addMessageToUI("ai", data.answer);
+            } catch (e) {
+                document.getElementById(loadingId).innerText = "Error analyzing document.";
+            }
+        }
+
+        async function uploadFiles() {
+            const input = document.getElementById('fileInput');
+            const files = input.files;
+            if(!files.length) return;
+            
+            for(let file of files) {
+                const formData = new FormData();
+                formData.append("file", file);
+                formData.append("session_id", currentSessionId);
+                
+                addMessageToUI("system", `Indexing <strong>${file.name}</strong>...`);
+                await fetch(`${API}/upload`, { method: 'POST', body: formData });
+                addMessageToUI("system", `Completed: <strong>${file.name}</strong>`);
+            }
+            loadChats();
+        }
+
+        function addMessageToUI(sender, text) {
+            document.querySelector('.empty-state')?.remove();
+            
+            const div = document.createElement('div');
+            const isUser = sender === 'user';
+            const isSystem = sender === 'system';
+            
+            div.className = `message ${sender}`;
+            
+            if(isSystem) {
+                div.innerHTML = `<div class="bubble" style="background:none; border:none; text-align:center; font-size:0.8rem; color:#94a3b8;">${text}</div>`;
+            } else {
+                div.innerHTML = `
+                    <div class="avatar ${isUser ? 'user-avatar' : 'ai-avatar'}">
+                        <i class="fas ${isUser ? 'fa-user' : 'fa-robot'}"></i>
+                    </div>
+                    <div class="bubble">${text}</div>
+                `;
+            }
+            
+            const area = document.getElementById('chatArea');
+            area.appendChild(div);
+            area.scrollTop = area.scrollHeight;
+        }
+
+        function showLoading(id) {
+            const div = document.createElement('div');
+            div.className = "message ai";
+            div.id = id;
+            div.innerHTML = `
+                <div class="avatar ai-avatar"><i class="fas fa-robot"></i></div>
+                <div class="bubble" style="color:#64748b;">
+                    <i class="fas fa-circle-notch fa-spin"></i> Analyzing Documents...
+                </div>
+            `;
+            document.getElementById('chatArea').appendChild(div);
+            document.getElementById('chatArea').scrollTop = document.getElementById('chatArea').scrollHeight;
+        }
+
+        function handleEnter(e) { if(e.key === 'Enter') sendMessage(); }
+    </script>
+</body>
+</html>
